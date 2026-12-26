@@ -74,6 +74,18 @@ button,input,select{font:inherit;color:inherit}
 .portada:hover .play span:first-child{background:var(--coral-osc)}
 .play svg{width:38%;margin-left:7%}
 .portada:focus-visible{outline-offset:-6px}
+.ajustes{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin-top:16px}
+.velocidad{display:flex;align-items:center;gap:12px;border:0;margin:0;padding:0;min-width:0}
+.velocidad legend{float:left;padding:0;font-weight:500}
+.velocidad div{display:flex;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px #b9cfca}
+.velocidad label{position:relative;display:grid;place-items:center;min-width:56px;min-height:44px;padding:0 8px;border-radius:999px;font-variant-numeric:tabular-nums;cursor:pointer}
+.velocidad input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.velocidad label:hover{color:var(--coral-osc)}
+.velocidad label:has(:checked){background:var(--verde);color:#fff;font-weight:500}
+.velocidad label:has(:focus-visible){outline:3px solid var(--coral);outline-offset:2px}
+.ampliar{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:8px 20px;border:2px solid var(--verde);border-radius:999px;background:#fff;color:var(--tinta);font-weight:500;cursor:pointer}
+.ampliar:hover{background:var(--bruma)}
+.ampliar svg{width:20px;height:20px}
 .capitulos{margin-top:22px}
 .capitulos p{font-weight:500;margin-bottom:8px}
 .capitulos ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px}
@@ -192,7 +204,7 @@ details p{padding-bottom:24px;max-width:68ch}
   .hero{row-gap:22px;padding-top:8px}
   .hero-texto{order:2}.hero-video{order:1}
   .hero-video{display:contents}
-  .marco{order:1}.capitulos{order:3;margin-top:14px}
+  .marco{order:1}.ajustes{order:1;margin-top:-6px}.capitulos{order:3;margin-top:14px}
   .hero-texto p{max-width:none;margin-bottom:20px;font-size:1.1875rem}
   .hero-texto .boton{width:100%}
   .capitulos ol{grid-template-columns:1fr}
@@ -203,6 +215,12 @@ details p{padding-bottom:24px;max-width:68ch}
 }
 @media (max-width:640px){
   .pares,.ficha{grid-template-columns:1fr}
+  .ajustes{position:relative}
+  .ampliar{position:absolute;right:0;top:0;padding:8px 0;border:0;background:none}
+  .velocidad{width:100%;flex-wrap:wrap;gap:4px}
+  .velocidad legend{width:100%;line-height:44px}
+  .velocidad div{width:100%}
+  .velocidad label{flex:1;min-width:0}
   .packs label{padding:14px 12px}
   .packs label span{font-size:1rem}
   .cabecera a.texto{font-size:1rem}
@@ -239,6 +257,10 @@ details p{padding-bottom:24px;max-width:68ch}
           <span class="rotulo"><i>INSTANT</i><b>Prime</b></span>
           <span class="play"><span><svg viewBox="0 0 20 22" aria-hidden="true"><path d="M2 1.8v18.4a1 1 0 0 0 1.5.9l15-9.2a1 1 0 0 0 0-1.8l-15-9.2A1 1 0 0 0 2 1.8z" fill="#fff"/></svg></span><span>Ver la<br>presentación</span></span>
         </button>
+      </div>
+      <div class="ajustes">
+        <fieldset class="velocidad" id="velocidad"><legend>Velocidad</legend><div><label><input type="radio" name="velocidad" value="1" checked>1x</label><label><input type="radio" name="velocidad" value="1.25">1,25x</label><label><input type="radio" name="velocidad" value="1.5">1,5x</label><label><input type="radio" name="velocidad" value="1.75">1,75x</label><label><input type="radio" name="velocidad" value="2">2x</label></div></fieldset>
+        <button class="ampliar" id="ampliar" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Pantalla completa</button>
       </div>
       <nav class="capitulos" aria-label="Partes del video">
         <p>Ve directo a la parte que te interesa</p>
@@ -427,6 +449,18 @@ function ver(t){
 }
 portada.addEventListener("click",()=>ver());
 caps.forEach(b=>b.addEventListener("click",()=>{ver(+b.dataset.t);$(".marco").scrollIntoView({block:"nearest"})}));
+/* Velocidad y pantalla completa */
+const vels=[...document.querySelectorAll("#velocidad input")];
+vels.forEach(i=>i.addEventListener("change",()=>{v.defaultPlaybackRate=v.playbackRate=+i.value}));
+v.addEventListener("ratechange",()=>vels.forEach(i=>i.checked=+i.value===v.playbackRate));
+$("#ampliar").addEventListener("click",()=>{
+  if(!portada.hidden)ver();
+  if(v.requestFullscreen)v.requestFullscreen().catch(()=>{});
+  else if(v.webkitEnterFullscreen){           // iPhone
+    if(v.readyState>0)v.webkitEnterFullscreen();
+    else v.addEventListener("loadedmetadata",()=>{try{v.webkitEnterFullscreen()}catch(e){}},{once:true});
+  }else if(v.webkitRequestFullscreen)v.webkitRequestFullscreen();
+});
 v.addEventListener("timeupdate",()=>{
   const act=caps.filter(b=>+b.dataset.t<=v.currentTime+.3).pop();
   caps.forEach(b=>b===act?b.setAttribute("aria-current","true"):b.removeAttribute("aria-current"));
